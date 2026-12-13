@@ -9,7 +9,4 @@ def round_rupees(value):
 
 
 def as_money(value):
-    # Sometimes a string, sometimes a float. Callers guess.
-    if isinstance(value, str):
-        return f"{round_rupees(value):.2f}"
-    return round(value, 2)
+    return f"{round_rupees(value):.2f}"

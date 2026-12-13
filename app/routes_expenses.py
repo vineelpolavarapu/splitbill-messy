@@ -3,7 +3,6 @@ from fastapi.responses import JSONResponse
 
 from app.currency_utils import to_float
 from app.db import get_group, insert_expense, list_expenses
-from app.exceptions import swallow
 from app.models import expense_payload
 from app.notifications import format_summary
 from app.settlement_engine import settle
@@ -20,8 +19,10 @@ def _check_expense(payload, members):
     payer = payer.strip()
     if payer not in members:
         raise ValueError("payer")
-    raw_amount = payload.get("amount")
-    amount = to_float(raw_amount)
+    try:
+        amount = to_float(payload.get("amount"))
+    except (TypeError, ValueError):
+        raise ValueError("amount")
     if amount <= 0:
         raise ValueError("amount")
     description = payload.get("description") or ""
@@ -43,7 +44,6 @@ def _check_expense(payload, members):
 
 
 @router.post("/groups/{group_id}/expenses")
-@swallow
 def post_expense(group_id: int, payload: dict):
     group = get_group(group_id)
     if group is None:
@@ -57,7 +57,6 @@ def post_expense(group_id: int, payload: dict):
 
 
 @router.get("/groups/{group_id}/settlement")
-@swallow
 def read_settlement(group_id: int):
     group = get_group(group_id)
     if group is None:
@@ -67,7 +66,6 @@ def read_settlement(group_id: int):
 
 
 @router.get("/groups/{group_id}/summary")
-@swallow
 def read_summary(group_id: int):
     group = get_group(group_id)
     if group is None:

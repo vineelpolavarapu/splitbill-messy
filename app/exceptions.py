@@ -1,14 +1,12 @@
-from functools import wraps
-
+from fastapi import Request
 from fastapi.responses import JSONResponse
 
 
-def swallow(fn):
-    @wraps(fn)
-    def inner(*args, **kwargs):
-        try:
-            return fn(*args, **kwargs)
-        except Exception:
-            return JSONResponse(status_code=500, content={"detail": "something broke"})
+def register_error_handlers(app):
+    @app.exception_handler(LookupError)
+    def _not_found(request: Request, exc: LookupError):
+        return JSONResponse(status_code=404, content={"detail": str(exc) or "not found"})
 
-    return inner
+    @app.exception_handler(ValueError)
+    def _invalid(request: Request, exc: ValueError):
+        return JSONResponse(status_code=422, content={"detail": str(exc) or "invalid"})
